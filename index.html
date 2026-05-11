@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dickhead Meter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #E8211A;
+      --red-dark: #B01A14;
+      --red-glow: rgba(232, 33, 26, 0.18);
+      --bg: #0c0c0c;
+      --surface: #161616;
+      --border: rgba(255,255,255,0.08);
+      --text: #f0ece4;
+      --muted: #888;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Subtle noise texture */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 560px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    .header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 0.75rem;
+    }
+
+    .title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(64px, 14vw, 96px);
+      letter-spacing: 0.03em;
+      line-height: 0.9;
+      color: var(--text);
+    }
+
+    .title span {
+      color: var(--red);
+    }
+
+    .subtitle {
+      margin-top: 1rem;
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 300;
+      letter-spacing: 0.02em;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* Question */
+    .question-block {
+      margin-bottom: 2rem;
+    }
+
+    .question-block:last-child {
+      margin-bottom: 0;
+    }
+
+    .question-num {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 0.5rem;
+    }
+
+    .question-text {
+      font-size: 16px;
+      font-weight: 400;
+      color: var(--text);
+      line-height: 1.5;
+      margin-bottom: 1.25rem;
+    }
+
+    .options {
+      display: flex;
+      gap: 10px;
+    }
+
+    .option-btn {
+      flex: 1;
+      padding: 12px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      letter-spacing: 0.02em;
+    }
+
+    .option-btn:hover {
+      border-color: rgba(255,255,255,0.2);
+      color: var(--text);
+    }
+
+    .option-btn.selected-yes {
+      background: var(--red-glow);
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .option-btn.selected-no {
+      background: rgba(255,255,255,0.05);
+      border-color: rgba(255,255,255,0.25);
+      color: var(--text);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.75rem 0;
+    }
+
+    /* Submit */
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: var(--red);
+      border: none;
+      border-radius: 10px;
+      color: #fff;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .submit-btn.ready {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .submit-btn.ready:hover {
+      background: var(--red-dark);
+      transform: translateY(-1px);
+    }
+
+    .submit-btn.ready:active {
+      transform: translateY(0);
+    }
+
+    /* Result */
+    .result {
+      display: none;
+      text-align: center;
+      padding: 2.5rem 2rem;
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      animation: fadeUp 0.4s ease forwards;
+    }
+
+    .result.show {
+      display: block;
+    }
+
+    .result-verdict {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(40px, 10vw, 64px);
+      line-height: 1;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.75rem;
+    }
+
+    .result-verdict.guilty {
+      color: var(--red);
+    }
+
+    .result-verdict.maybe {
+      color: #f0a500;
+    }
+
+    .result-sub {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 300;
+      line-height: 1.6;
+      max-width: 320px;
+      margin: 0 auto 1.75rem;
+    }
+
+    .retry-btn {
+      display: inline-block;
+      padding: 10px 24px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      letter-spacing: 0.03em;
+    }
+
+    .retry-btn:hover {
+      border-color: rgba(255,255,255,0.2);
+      color: var(--text);
+    }
+
+    /* Meter bar */
+    .meter-wrap {
+      margin: 1.5rem 0 0.5rem;
+    }
+
+    .meter-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .meter-track {
+      height: 6px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 99px;
+      width: 0%;
+      transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .meter-fill.guilty {
+      background: var(--red);
+    }
+
+    .meter-fill.maybe {
+      background: #f0a500;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 2rem;
+      font-size: 12px;
+      color: rgba(255,255,255,0.15);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <p class="eyebrow">Official Scientific Assessment</p>
+      <h1 class="title">DICKHEAD<br><span>METER</span></h1>
+      <p class="subtitle">A rigorous two-question diagnostic tool.</p>
+    </div>
+
+    <div class="card" id="quiz-card">
+      <div class="question-block">
+        <p class="question-num">Question 01</p>
+        <p class="question-text">Did you complain about the Raya foul?</p>
+        <div class="options">
+          <button class="option-btn" data-q="1" data-v="yes" onclick="select(1,'yes')">Yes</button>
+          <button class="option-btn" data-q="1" data-v="no"  onclick="select(1,'no')">No</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="question-block">
+        <p class="question-num">Question 02</p>
+        <p class="question-text">Did you complain about the Man City fouls?</p>
+        <div class="options">
+          <button class="option-btn" data-q="2" data-v="yes" onclick="select(2,'yes')">Yes</button>
+          <button class="option-btn" data-q="2" data-v="no"  onclick="select(2,'no')">No</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" onclick="submit()">SUBMIT FOR ANALYSIS</button>
+
+    <div class="result" id="result-card">
+      <div class="verdict-icon" id="verdict-icon"></div>
+      <div class="result-verdict" id="verdict-text"></div>
+      <p class="result-sub" id="verdict-sub"></p>
+      <div class="meter-wrap">
+        <div class="meter-label">
+          <span>Not a dickhead</span>
+          <span>Full dickhead</span>
+        </div>
+        <div class="meter-track">
+          <div class="meter-fill" id="meter-fill"></div>
+        </div>
+      </div>
+      <br />
+      <button class="retry-btn" onclick="reset()">Re-take assessment</button>
+    </div>
+
+    <p class="footer">Results are legally binding in 0 jurisdictions.</p>
+  </div>
+
+  <script>
+    const answers = { 1: null, 2: null };
+
+    function select(q, v) {
+      answers[q] = v;
+      document.querySelectorAll(`[data-q="${q}"]`).forEach(btn => {
+        btn.classList.remove('selected-yes', 'selected-no');
+      });
+      const btn = document.querySelector(`[data-q="${q}"][data-v="${v}"]`);
+      btn.classList.add(v === 'yes' ? 'selected-yes' : 'selected-no');
+      const sb = document.getElementById('submit-btn');
+      if (answers[1] && answers[2]) sb.classList.add('ready');
+    }
+
+    function submit() {
+      if (!answers[1] || !answers[2]) return;
+      const isGuilty = answers[1] === 'yes' && answers[2] === 'no';
+
+      document.getElementById('quiz-card').style.display = 'none';
+      document.getElementById('submit-btn').style.display = 'none';
+
+      const rc = document.getElementById('result-card');
+      const vt = document.getElementById('verdict-text');
+      const vs = document.getElementById('verdict-sub');
+      const mf = document.getElementById('meter-fill');
+
+      if (isGuilty) {
+        vt.textContent = 'You are a dickhead.';
+        vt.className = 'result-verdict guilty';
+        vs.textContent = 'Diagnosis confirmed. Selective outrage detected at clinical levels. The science is clear.';
+        mf.className = 'meter-fill guilty';
+        setTimeout(() => { mf.style.width = '97%'; }, 100);
+      } else {
+        vt.textContent = 'You might be a dickhead.';
+        vt.className = 'result-verdict maybe';
+        vs.textContent = 'Results inconclusive. Further testing may be required. Stay vigilant.';
+        mf.className = 'meter-fill maybe';
+        setTimeout(() => { mf.style.width = '52%'; }, 100);
+      }
+
+      rc.classList.add('show');
+    }
+
+    function reset() {
+      answers[1] = null; answers[2] = null;
+      document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected-yes','selected-no'));
+      document.getElementById('submit-btn').classList.remove('ready');
+      document.getElementById('submit-btn').style.display = '';
+      document.getElementById('quiz-card').style.display = '';
+      document.getElementById('result-card').classList.remove('show');
+      document.getElementById('meter-fill').style.width = '0%';
+    }
+  </script>
+</body>
+</html>
